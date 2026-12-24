@@ -12,32 +12,6 @@ window.addEventListener('beforeprint', () => {
 });
 window.addEventListener('afterprint', () => printState?.forEach(([el, open]) => el.open = open));
 $('print').addEventListener('click', () => window.print());
-function updateEpsilon() {
-  const eps = Number($('epsilon').value), n = Number($('actions').value);
-  $('eps-out').textContent = eps.toFixed(2);
-  if (!Number.isInteger(n) || n < 2 || n > 100) {
-    $('eps-result').textContent = '请输入 2–100 之间的整数。';
-    $('exploit').style.width = $('explore').style.width = '0%';
-    return;
-  }
-  const direct = 1-eps, random = eps/n;
-  $('exploit').style.width = `${direct*100}%`;
-  $('explore').style.width = `${random*100}%`;
-  $('eps-result').textContent = `P(贪心) = ${direct.toFixed(4)} + ${random.toFixed(4)} = ${(direct+random).toFixed(4)}；每个非贪心动作的概率 = ${random.toFixed(4)}。`;
-}
-function updateGamma() {
-  const gamma = Number($('gamma').value);
-  $('gamma-out').textContent = gamma.toFixed(2);
-  const weights = Array.from({length:10}, (_,i) => gamma**i);
-  $('discount-bars').replaceChildren(...weights.map(w => {
-    const bar = document.createElement('span'); bar.style.height = `${w*100}%`; return bar;
-  }));
-  $('gamma-result').textContent = `前 10 步回报 = ${weights.reduce((a,b)=>a+b,0).toFixed(4)}；无限时域回报 = ${gamma===1?'∞（每步奖励为 1，级数发散）':(1/(1-gamma)).toFixed(4)}。`;
-}
-['epsilon','actions'].forEach(id => $(id).addEventListener('input',updateEpsilon));
-$('gamma').addEventListener('input',updateGamma);
-updateEpsilon(); updateGamma();
-
 // Enhance the static study notes. Without scripts, every solution remains readable.
 const questions = [...document.querySelectorAll('.question')];
 function focusQuestion(q) {
@@ -50,6 +24,7 @@ questions.forEach((q,index) => {
   const review = mode.endsWith('review');
   const solution = q.querySelector('.solution');
   const list = q.querySelector('.options');
+  if ([...list.children].some(item => item.textContent.length > 24)) list.classList.add('long');
   const actions = document.createElement('div');
   actions.className = 'quiz-actions';
   actions.innerHTML = '<span role="status"></span><button type="button" class="primary">提交答案</button><button type="button" hidden>重做</button>';
@@ -130,4 +105,17 @@ questions.forEach((q,index) => {
   resetButton.onclick = () => {reset(); focusQuestion(q);};
   reset();
 });
-$('study').click();
+
+
+const sections = [...document.querySelectorAll('main section')];
+let activeLink;
+function trackSection() {
+  const section = sections.find(s=>s.getBoundingClientRect().bottom>110);
+  const link = section && document.querySelector('nav a[href="#'+section.id+'"]');
+  if (link === activeLink) return;
+  activeLink?.classList.remove('current');
+  activeLink = link;
+  link?.classList.add('current');
+}
+window.addEventListener('scroll',trackSection,{passive:true});
+trackSection();
